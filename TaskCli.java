@@ -3,7 +3,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 public class TaskCli {
 
     private static final Path FILE = Path.of("tasks.json");
@@ -33,16 +34,11 @@ public class TaskCli {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length == 0) {
-            System.out.println("Usage: add | update | delete | list");
-            return;
+        List<Task> tasks = load();
+        System.out.println("Loaded " + tasks.size() + " task(s)");
+        for (Task t : tasks) {
+            System.out.println(t.id + " - " + t.description);
         }
-
-        // تجربة مؤقتة لدالة save
-        List<Task> tasks = new ArrayList<>();
-        tasks.add(new Task(1, "Buy milk", "todo", "2026-12-13", "2026-12-13"));
-        save(tasks);
-        System.out.println("Saved to tasks.json");
     }
 
     static void save(List<Task> tasks) throws IOException {
@@ -61,5 +57,48 @@ public class TaskCli {
         return s.replace("\\", "\\\\")
                 .replace("\"", "\\\"")
                 .replace("\n", "\\n");
+    }
+
+
+    static List<Task> load() throws IOException {
+        if (!Files.exists(FILE)) {
+            Files.writeString(FILE, "[]");
+            return new ArrayList<>();
+        }
+
+        String json = Files.readString(FILE);
+        List<Task> tasks = new ArrayList<>();
+
+        Pattern p = Pattern.compile(
+                "\\{\\s*\"id\"\\s*:\\s*(\\d+)\\s*,"
+                        + "\\s*\"description\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*,"
+                        + "\\s*\"status\"\\s*:\\s*\"([^\"]*)\"\\s*,"
+                        + "\\s*\"createdAt\"\\s*:\\s*\"([^\"]*)\"\\s*,"
+                        + "\\s*\"updatedAt\"\\s*:\\s*\"([^\"]*)\"\\s*\\}");
+
+        Matcher m = p.matcher(json);
+        while (m.find()) {
+            tasks.add(new Task(
+                    Integer.parseInt(m.group(1)),
+                    unescape(m.group(2)),
+                    m.group(3),
+                    m.group(4),
+                    m.group(5)));
+        }
+        return tasks;
+    }
+
+    static String unescape(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && i + 1 < s.length()) {
+                char next = s.charAt(++i);
+                sb.append(next == 'n' ? '\n' : next);
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 }
