@@ -5,10 +5,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 public class TaskCli {
 
     private static final Path FILE = Path.of("tasks.json");
-
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     static class Task {
         int id;
         String description;
@@ -34,10 +36,22 @@ public class TaskCli {
     }
 
     public static void main(String[] args) throws IOException {
+        if (args.length == 0) {
+            System.out.println("Usage: add | update | delete | list");
+            return;
+        }
+
         List<Task> tasks = load();
-        System.out.println("Loaded " + tasks.size() + " task(s)");
-        for (Task t : tasks) {
-            System.out.println(t.id + " - " + t.description);
+
+        switch (args[0]) {
+            case "add" -> {
+                if (args.length != 2) {
+                    System.out.println("Usage: add \"description\"");
+                    return;
+                }
+                add(tasks, args[1]);
+            }
+            default -> System.out.println("Unknown command: " + args[0]);
         }
     }
 
@@ -100,5 +114,17 @@ public class TaskCli {
             }
         }
         return sb.toString();
+    }
+
+    static void add(List<Task> tasks, String description) throws IOException {
+        if (description.isBlank()) {
+            System.out.println("Description cannot be empty.");
+            return;
+        }
+        int id = tasks.stream().mapToInt(t -> t.id).max().orElse(0) + 1;
+        String now = LocalDateTime.now().format(FMT);
+        tasks.add(new Task(id, description, "todo", now, now));
+        save(tasks);
+        System.out.println("Task added successfully (ID: " + id + ")");
     }
 }
