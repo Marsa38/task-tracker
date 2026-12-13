@@ -44,7 +44,9 @@ public class TaskCli {
         switch (args[0]) {
             case "add" -> add(tasks, args);
             case "list" -> list(tasks, args.length > 1 ? args[1] : null);
-            default -> System.out.println("Unknown command: " + args[0]);
+            case "update" -> update(tasks, args);
+            case "delete" -> delete(tasks, args);
+            default -> System.out.println("Usage: add | update | delete | list");
         }
     }
 
@@ -72,6 +74,45 @@ public class TaskCli {
                 "[" + t.id + "] " + t.description + "  (" + t.status + ")  updated: " + t.updatedAt));
     }
 
+    static Task find(List<Task> tasks, String idText) {
+        try {
+            int id = Integer.parseInt(idText);
+            return tasks.stream().filter(t -> t.id == id).findFirst().orElseGet(() -> {
+                System.out.println("Task with ID " + id + " not found.");
+                return null;
+            });
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid ID: " + idText);
+            return null;
+        }
+    }
+
+    static void update(List<Task> tasks, String[] args) throws IOException {
+        if (args.length != 3 || args[2].isBlank()) {
+            System.out.println("Usage: update <id> \"description\"");
+            return;
+        }
+        Task t = find(tasks, args[1]);
+        if (t == null)
+            return;
+        t.description = args[2];
+        t.updatedAt = LocalDateTime.now().format(FMT);
+        save(tasks);
+        System.out.println("Task " + t.id + " updated successfully");
+    }
+
+    static void delete(List<Task> tasks, String[] args) throws IOException {
+        if (args.length != 2) {
+            System.out.println("Usage: delete <id>");
+            return;
+        }
+        Task t = find(tasks, args[1]);
+        if (t == null)
+            return;
+        tasks.remove(t);
+        save(tasks);
+        System.out.println("Task " + t.id + " deleted successfully");
+    }
     // ---------- الملف ----------
     static List<Task> load() throws IOException {
         List<Task> tasks = new ArrayList<>();
