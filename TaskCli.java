@@ -51,6 +51,7 @@ public class TaskCli {
                 }
                 add(tasks, args[1]);
             }
+            case "list" -> list(tasks, args.length > 1 ? args[1] : null);
             default -> System.out.println("Unknown command: " + args[0]);
         }
     }
@@ -126,5 +127,26 @@ public class TaskCli {
         tasks.add(new Task(id, description, "todo", now, now));
         save(tasks);
         System.out.println("Task added successfully (ID: " + id + ")");
+    }
+
+    static void list(List<Task> tasks, String filter) {
+        if (filter != null && !filter.equals("todo")
+                && !filter.equals("in-progress") && !filter.equals("done")) {
+            System.out.println("Unknown filter: " + filter + " (use: todo, in-progress, done)");
+            return;
+        }
+
+        int count = 0;
+        for (Task t : tasks) {
+            if (filter == null || t.status.equals(filter)) {
+                System.out.println("[" + t.id + "] " + t.description
+                        + "  (" + t.status + ")  updated: " + t.updatedAt);
+                count++;
+            }
+        }
+
+        if (count == 0) {
+            System.out.println("No tasks found.");
+        }
     }
 }
