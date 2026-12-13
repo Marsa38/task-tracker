@@ -46,6 +46,8 @@ public class TaskCli {
             case "list" -> list(tasks, args.length > 1 ? args[1] : null);
             case "update" -> update(tasks, args);
             case "delete" -> delete(tasks, args);
+            case "mark-in-progress" -> mark(tasks, args, "in-progress");
+            case "mark-done" -> mark(tasks, args, "done");
             default -> System.out.println("Usage: add | update | delete | list");
         }
     }
@@ -112,6 +114,20 @@ public class TaskCli {
         tasks.remove(t);
         save(tasks);
         System.out.println("Task " + t.id + " deleted successfully");
+    }
+    
+    static void mark(List<Task> tasks, String[] args, String status) throws IOException {
+        if (args.length != 2) {
+            System.out.println("Usage: " + args[0] + " <id>");
+            return;
+        }
+        Task t = find(tasks, args[1]);
+        if (t == null)
+            return;
+        t.status = status;
+        t.updatedAt = LocalDateTime.now().format(FMT);
+        save(tasks);
+        System.out.println("Task " + t.id + " marked as " + status);
     }
     // ---------- الملف ----------
     static List<Task> load() throws IOException {
